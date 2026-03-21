@@ -397,15 +397,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         _FreeConsole();
     }
 
-    char messageboxa[] = { 'M','e','s','s','a','g','e','B','o','x','A','\0' };
-    int (WINAPI * _MessageBoxA)(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType) =
-        (int(WINAPI*)(HWND, LPCSTR, LPCSTR, UINT))_GetProcAddress((HMODULE)user32dll_base, messageboxa);
-    if (_MessageBoxA) {
-        char msg[] = { 'C','l','i','e','n','t',' ','s','t','a','r','t','e','d','.','\0' };
-        char cap[] = { 'Z','e','r','o','\0' };
-        _MessageBoxA(NULL, msg, cap, MB_OK | MB_ICONINFORMATION);
-    }
-
     //自启动
     char shlwapidll[] = { 's','h','l','w','a','p','i','.', 'd','l','l', '\0' };
     LPVOID shlwapidll_base = _LoadLibraryA(shlwapidll);
