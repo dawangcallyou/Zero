@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(client LANGUAGES C)
 
-# IP 和端口由 build_client 通过 -D 传入，此处为默认值
+# IP and port from build_client via -D, defaults below
 if(NOT DEFINED CLIENT_ADDR1)
   set(CLIENT_ADDR1 192)
   set(CLIENT_ADDR2 168)
